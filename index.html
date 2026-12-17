@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (location.hash === "#ranking") location.replace("ranking.html");</script>
+<title>Venera · Qual destas você levaria?</title>
+<meta name="claude:search" content="Vitrine de pesquisa de semijoias: a pessoa vê colares, brincos, anéis e pulseiras, toca no coração das peças que compraria e, ao concluir, copia uma lista pronta para enviar à loja. Parece uma loja online, com faixa vinho, fotos de modelos em arcos e cards com fotos deslizáveis. Também serve como enquete de produtos, pesquisa de preferência ou votação de coleção.">
+
+<meta name="description" content="Ajude a escolher as peças da nossa próxima coleção: toque no coração nas semijoias que você compraria e envie sua lista.">
+<meta property="og:title" content="Qual destas você levaria para casa?">
+<meta property="og:description" content="Ajude a escolher as peças da nossa próxima coleção. Leva um minutinho.">
+<meta name="theme-color" content="#5c1631">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20.6 10.6 19.3C5.6 14.8 2.3 11.8 2.3 8.1 2.3 5.1 4.7 2.8 7.6 2.8c1.7 0 3.3.8 4.4 2 1.1-1.2 2.7-2 4.4-2 2.9 0 5.3 2.3 5.3 5.3 0 3.7-3.3 6.7-8.3 11.2z"/></symbol>
+  <symbol id="i-certo" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></g></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="teste" id="teste" hidden>Prévia no seu computador. Sem planilha ligada em config.js, as escolhas chegam a você pelas listas que as clientes enviam.</div>
+
+<header class="topo"><div class="wrap">
+  <a class="logo" href="#"><span class="nome">Venera</span><small>Pesquisa de coleção</small></a>
+  <button class="contador" id="contador" aria-label="Ver minha lista"><svg aria-hidden="true"><use href="#i-coracao"/></svg><span id="n">0</span></button>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="texto">
+    <h1>Qual destas você levaria para casa?</h1>
+    <p>Estamos escolhendo as peças da nossa próxima coleção e queremos a sua opinião. Leva um minutinho.</p>
+    <ol class="passos">
+      <li><span class="ic"><svg aria-hidden="true"><use href="#i-coracao"/></svg></span><span><b>Toque no coração</b> das peças que você compraria</span></li>
+      <li><span class="ic"><svg aria-hidden="true"><use href="#i-certo"/></svg></span><span><b>Toque em Concluir</b> quando terminar</span></li>
+      <li><span class="ic"><svg aria-hidden="true"><use href="#i-enviar"/></svg></span><span><b>Copie sua lista</b> e mande para nós</span></li>
+    </ol>
+    <a class="cta" href="#pecas">Ver as peças</a>
+  </div>
+  <div class="vitrine" id="vitrine"></div>
+</div></section>
+
+<nav class="filtros" aria-label="Categorias"><div class="wrap" id="filtros"></div></nav>
+
+<main class="pecas wrap" id="pecas">
+  <div class="titulo-pecas">
+    <h2>As peças</h2>
+    <p class="sub">Deslize as fotos para ver mais. Toque na peça para ver de perto.</p>
+  </div>
+  <div class="grade" id="grade"></div>
+  <div class="final" id="final" hidden>
+    <p>Viu tudo? Sua lista está pronta para enviar.</p>
+    <button class="btn cheio" data-concluir>Concluir e copiar minha lista</button>
+  </div>
+</main>
+
+<footer class="rodape"><div class="wrap">
+  <span class="logo"><span class="nome">Venera</span><small id="slogan"></small></span>
+  <p id="privacidade">Esta é uma vitrine de pesquisa: as peças ainda não estão à venda. Não pedimos nome, e-mail nem telefone.</p>
+</div></footer>
+
+<div class="barra" id="barra"><div class="wrap">
+  <p><b id="nb">0 peças</b> na sua lista<small>Quando terminar, toque em Concluir</small></p>
+  <button data-concluir>Concluir</button>
+</div></div>
+
+<dialog id="det" class="det" aria-label="Detalhes da peça"></dialog>
+<dialog id="fim" class="fim" aria-label="Sua lista"></dialog>
+<div class="aviso-flutuante" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="produtos.js"></script>
+<script src="comum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

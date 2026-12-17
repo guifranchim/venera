@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ranking da coleção</title>
+<meta name="claude:search" content="Ranking de uma pesquisa de semijoias: cole as listas que as participantes enviaram e a página conta os votos de cada peça. Mostra as peças da mais para a menos escolhida, com percentual, filtros por idade e categoria, comentários e um botão para copiar a tabela para uma planilha."><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.cab{background:var(--vinho);color:#fff}
+.cab .wrap{padding-block:clamp(24px,5vw,48px)}
+.cab h1{font-size:clamp(36px,5vw,52px)}
+.cab p{margin:8px 0 0;color:#f1d3dc}
+.numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
+.numeros div{background:rgba(255,255,255,.08);border-radius:16px;padding:14px 16px}
+.numeros b{display:block;font:500 clamp(28px,4.5vw,40px)/1.1 var(--sans);color:#fff}
+.numeros span{font-size:14px;color:#f1d3dc}
+.ctrl{display:grid;gap:16px;padding-block:20px;border-bottom:1px solid var(--linha)}
+.rot{font-size:14px;color:var(--suave);margin-bottom:6px}
+.colar{display:grid;gap:10px}
+.colar textarea{min-height:150px}
+.colar .dica{font-size:14px;color:var(--suave);margin:0}
+.botoes{display:flex;flex-wrap:wrap;gap:10px}
+.lista{list-style:none;margin:0;padding:8px 0 24px}
+.linha{display:grid;grid-template-columns:36px 64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linha)}
+.pos{font:500 22px/1 var(--sans);color:var(--suave);text-align:center}
+.top .pos{color:var(--ouro)}
+.linha .mini-foto{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--blush)}
+.linha small{display:block;color:var(--suave);font-size:13px}
+.trilho{height:10px;border-radius:99px;background:var(--blush);margin-top:8px;overflow:hidden}
+.trilho i{display:block;height:100%;border-radius:99px;background:var(--vinho)}
+.top .trilho i{background:var(--ouro)}
+.num{text-align:right}
+.num b{font-size:20px}
+.msg{padding:40px 0;color:var(--suave);text-align:center}
+.comentarios{padding-bottom:64px}
+.comentarios h2{font-size:30px;margin-bottom:8px}
+.comentarios li{padding:8px 0;border-bottom:1px solid var(--linha)}
+@media (max-width:520px){.linha{grid-template-columns:28px 52px minmax(0,1fr) auto;gap:10px}.linha .mini-foto{width:52px;height:52px}.pos{font-size:18px}.numeros{gap:8px}.numeros div{padding:12px}}
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap">
+  <a class="logo" href="index.html"><span class="nome">Venera</span><small>Ranking da pesquisa</small></a>
+</div></header>
+
+<section class="cab"><div class="wrap">
+  <h1 id="titulo">Ranking da coleção</h1>
+  <p id="fonte">Carregando…</p>
+  <div class="numeros">
+    <div><b id="kPart">–</b><span>participantes</span></div>
+    <div><b id="kVotos">–</b><span>votos “Eu compraria”</span></div>
+    <div><b id="kMedia">–</b><span>peças por participante</span></div>
+  </div>
+</div></section>
+
+<main class="wrap">
+  <div class="ctrl">
+    <div><div class="rot">De onde vêm os votos</div><div class="chips" id="fFonte"></div></div>
+    <div class="colar" id="painelColar">
+      <label class="rot" for="colado">Cole aqui as listas que as clientes mandaram (pode colar várias de uma vez, uma embaixo da outra)</label>
+      <textarea id="colado" placeholder="Minhas escolhas na Venera:&#10;&#10;• Ref. 03 · Colar Corrente Torcida Dourada · R$ 78,00&#10;…"></textarea>
+      <p class="dica">Cada lista começa com “Minhas escolhas na …”. O texto fica salvo neste navegador, então dá para ir colando aos poucos.</p>
+    </div>
+    <div><div class="rot">Faixa de idade</div><div class="chips" id="fIdade"></div></div>
+    <div><div class="rot">Categoria</div><div class="chips" id="fCat"></div></div>
+    <div class="botoes"><button class="btn cheio" id="atualizar">Atualizar</button><button class="btn" id="csv">Copiar tabela</button></div>
+    <p class="dica" id="statusTabela" role="status" style="margin:0;color:var(--suave);font-size:14px"></p>
+  </div>
+  <ol class="lista" id="lista"><li class="msg">Carregando…</li></ol>
+  <section class="comentarios" id="comentarios" hidden><h2>Comentários</h2><ul id="listaCom"></ul></section>
+</main>
+
+<script src="config.js"></script>
+<script src="produtos.js"></script>
+<script src="comum.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const porId = new Map(PRODUTOS.map(p => [p.id, p]));
+const porRef = new Map(PRODUTOS.map(p => [String(p.ref), p.id]));
+const FONTES = { listas: "Listas coladas", planilha: "Planilha Google", previa: "Prévia neste navegador" };
+const fontes = ["listas", ...(CONFIG.endpoint ? ["planilha"] : []), ...(emPrevia && !CONFIG.endpoint ? ["previa"] : [])];
+let fonte = CONFIG.endpoint ? "planilha" : "listas";
+let votantes = new Map(), comentarios = [], fIdade = "Todas", fCat = "Todas";
+
+// Lê as mensagens coladas: cada "Minhas escolhas na ..." é uma participante.
+function lerListas(txt) {
+  const partes = txt.split(/Minhas escolhas na[^\n]*/i).slice(1);
+  const linhas = [], coms = [];
+  partes.forEach((ch, i) => {
+    const v = "lista" + (i + 1);
+    const idade = (ch.match(/Idade:\s*([^\n]+)/i)?.[1] || "").trim();
+    linhas.push([v, "", "perfil", IDADES.includes(idade) ? idade : ""]);
+    for (const m of ch.matchAll(/Ref\.?\s*0*(\d+)/gi)) { const id = porRef.get(m[1]); if (id) linhas.push([v, id, "add", ""]); }
+    const c = ch.match(/Comentário:\s*([^\n]+)/i)?.[1]?.trim();
+    if (c) coms.push(c);
+  });
+  return { linhas, coms, n: partes.length };
+}
+
+async function carregar() {
+  if (fonte === "listas") {
+    const { linhas, coms, n } = lerListas($("colado").value);
+    return { linhas, coms, txt: n ? `${n} ${n === 1 ? "lista colada" : "listas coladas"}.` : "Cole as listas recebidas no campo abaixo." };
+  }
+  if (fonte === "previa") {
+    return { linhas: guarda.ler(CHAVES.log, []).map(e => [e.votante, e.produto, e.acao, e.idade]), coms: [], txt: "Prévia: só os cliques feitos neste navegador." };
+  }
+  const r = await fetch(CONFIG.endpoint + (CONFIG.endpoint.includes("?") ? "&" : "?") + "t=" + Date.now());
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const d = await r.json();
+  return { linhas: d.linhas || [], coms: [], txt: "Planilha Google, atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "." };
+}
+
+// Reconstrói as escolhas finais de cada pessoa (marcou, desmarcou, informou idade).
+function apurar(linhas) {
+  const v = new Map();
+  for (const [quem, prod, acao, id] of linhas) {
+    const e = v.get(quem) || { idade: "", s: new Set() };
+    if (acao === "perfil") e.idade = id || ""; else if (id) e.idade = id;
+    if (acao === "add") e.s.add(prod); else if (acao === "remove") e.s.delete(prod);
+    v.set(quem, e);
+  }
+  return v;
+}
+
+function ranking() {
+  const grupo = [...votantes.values()].filter(e => e.s.size && (fIdade === "Todas" || e.idade === (fIdade === "Não informada" ? "" : fIdade)));
+  const cont = new Map(VISIVEIS.map(p => [p.id, 0]));
+  for (const e of grupo) for (const id of e.s) cont.set(id, (cont.get(id) || 0) + 1);
+  const linhas = [...cont].map(([id, n]) => ({ p: porId.get(id) || { id, nome: id + " (fora do catálogo)", categoria: "" }, n }))
+    .filter(x => fCat === "Todas" || x.p.categoria === fCat)
+    .sort((a, b) => b.n - a.n || (a.p.ref ?? 0) - (b.p.ref ?? 0));
+  return { grupo, linhas };
+}
+
+function desenhar() {
+  $("fFonte").innerHTML = fontes.map(f => `<button class="chip" data-fonte="${f}" aria-pressed="${fonte === f}">${FONTES[f]}</button>`).join("");
+  $("painelColar").hidden = fonte !== "listas";
+  const idades = ["Todas", ...IDADES, "Não informada"];
+  const cats = ["Todas", ...new Set(VISIVEIS.map(p => p.categoria))];
+  $("fIdade").innerHTML = idades.map(i => `<button class="chip" data-idade="${esc(i)}" aria-pressed="${fIdade === i}">${esc(i)}</button>`).join("");
+  $("fCat").innerHTML = cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${fCat === c}">${esc(c)}</button>`).join("");
+
+  const { grupo, linhas } = ranking();
+  const total = grupo.reduce((s, e) => s + e.s.size, 0);
+  $("kPart").textContent = grupo.length;
+  $("kVotos").textContent = total;
+  $("kMedia").textContent = grupo.length ? (total / grupo.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "–";
+  const [a, b] = linhas;
+  $("titulo").textContent = !a?.n ? "Ranking da coleção" : b?.n === a.n ? "Empate no topo" : `${a.p.nome} lidera`;
+
+  $("comentarios").hidden = !comentarios.length;
+  $("listaCom").innerHTML = comentarios.map(c => `<li>${esc(c)}</li>`).join("");
+
+  if (!grupo.length) { $("lista").innerHTML = `<li class="msg">Ainda não há votos${fIdade !== "Todas" ? " nesta faixa de idade" : ""}.</li>`; return; }
+  $("lista").innerHTML = linhas.map((x, i) => {
+    const pct = Math.round((x.n / grupo.length) * 100);
+    const capa = capaDe(x.p);
+    return `<li class="linha${i < 3 && x.n ? " top" : ""}">
+      <span class="pos">${i + 1}</span>${capa ? `<img class="mini-foto" src="${esc(capa)}" alt="">` : '<span class="mini-foto"></span>'}
+      <div><b>${esc(x.p.nome)}</b><small>${x.p.ref != null ? refTxt(x.p) + " · " : ""}${esc(x.p.categoria)}${x.p.preco != null ? " · " + reais(x.p.preco) : ""}</small><div class="trilho"><i style="width:${pct}%"></i></div></div>
+      <div class="num"><b>${pct}%</b><small>${x.n} ${x.n === 1 ? "voto" : "votos"}</small></div></li>`;
+  }).join("");
+}
+
+async function atualizar() {
+  $("fonte").textContent = "Carregando…";
+  try {
+    const { linhas, coms, txt } = await carregar();
+    votantes = apurar(linhas);
+    comentarios = coms;
+    $("fonte").textContent = txt + " O percentual é sobre quem escolheu ao menos uma peça.";
+  } catch (e) {
+    votantes = new Map(); comentarios = [];
+    $("fonte").textContent = "Não consegui ler a planilha (" + e.message + "). Confira o endpoint em config.js.";
+  }
+  desenhar();
+}
+
+// Copia o ranking separado por tabulação: cola direto no Excel ou no Google Planilhas.
+async function copiarTabela() {
+  const { grupo, linhas } = ranking();
+  const limpa = s => String(s ?? "").replace(/[\t\n]/g, " ");
+  const tsv = ["Posição\tRef.\tPeça\tCategoria\tPreço\tVotos\t%",
+    ...linhas.map((x, i) => [i + 1, x.p.ref ?? "", limpa(x.p.nome), limpa(x.p.categoria), x.p.preco != null ? reais(x.p.preco) : "", x.n, grupo.length ? Math.round(x.n / grupo.length * 100) + "%" : ""].join("\t"))].join("\n");
+  const ok = await copiarTexto(tsv);
+  $("statusTabela").textContent = ok ? "Tabela copiada. Cole no Excel ou no Google Planilhas." : "Não consegui copiar automaticamente neste navegador.";
+}
+
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-fonte]"); if (f) { fonte = f.dataset.fonte; return atualizar(); }
+  const i = e.target.closest("[data-idade]"); if (i) { fIdade = i.dataset.idade; return desenhar(); }
+  const c = e.target.closest("[data-cat]"); if (c) { fCat = c.dataset.cat; return desenhar(); }
+});
+let espera;
+$("colado").value = guarda.ler(CHAVES.colado, "");
+$("colado").addEventListener("input", () => { guarda.gravar(CHAVES.colado, $("colado").value); clearTimeout(espera); espera = setTimeout(atualizar, 300); });
+$("atualizar").addEventListener("click", atualizar);
+$("csv").addEventListener("click", copiarTabela);
+document.querySelectorAll(".nome").forEach(el => el.textContent = CONFIG.loja);
+atualizar();
+}
+</script>
+</body>
+</html>
